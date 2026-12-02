@@ -9,8 +9,8 @@ import com.itson.ecommerce.api.model.MetodoPago;
  * El correo del cliente se obtiene de Spring Security,
  * no del cuerpo de la solicitud.
  *
- * direccionId puede ser null para compras
- * exclusivamente digitales.
+ * Toda compra requiere una dirección registrada y seleccionada,
+ * independientemente de si contiene libros físicos o digitales.
  *
  * metodoPago identifica el método seleccionado
  * por el cliente. No implica procesar un cobro real.
