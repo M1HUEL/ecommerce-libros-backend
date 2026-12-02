@@ -133,10 +133,11 @@ public class CheckoutService {
                         item.getFormatoLibro().getFormato() != Formato.DIGITAL
                 );
 
-        // Las compras físicas o mixtas requieren una dirección.
-        if (requiereEnvio && direccionId == null) {
+        // Toda compra requiere una dirección registrada y seleccionada,
+        // independientemente de si contiene libros físicos o digitales.
+        if (direccionId == null) {
             throw new IllegalArgumentException(
-                    "Debes seleccionar una dirección de envío."
+                    "Debes seleccionar una dirección para confirmar la compra."
             );
         }
 
