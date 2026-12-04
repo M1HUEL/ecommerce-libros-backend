@@ -23,11 +23,15 @@ import java.math.BigDecimal;
  * @param precio precio comercial registrado.
  * @param disponible indica si la presentación puede
  *                   ofrecerse actualmente al cliente.
+ * @param existencias unidades físicas disponibles. Es null en
+ *                    los formatos digitales, que no manejan
+ *                    inventario y no tienen límite de compra.
  */
 public record FormatoPublicoDTO(
         Long id,
         Formato formato,
         BigDecimal precio,
-        boolean disponible
+        boolean disponible,
+        Integer existencias
 ) {
 }

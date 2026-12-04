@@ -936,8 +936,10 @@ public class LibroService {
      * Recupera las presentaciones comerciales de un libro
      * visible en el catálogo público de Librería Raudskinna.
      *
-     * Devuelve el formato, precio y disponibilidad informativa
-     * sin exponer directamente las entidades JPA.
+     * Devuelve el formato, precio, disponibilidad y existencias
+     * sin exponer directamente las entidades JPA. Las existencias
+     * permiten que el cliente valide cantidades antes de agregar
+     * al carrito; los formatos digitales las devuelven como null.
      *
      * Las presentaciones digitales no requieren inventario físico.
      * Las presentaciones físicas solamente se consideran disponibles
@@ -972,31 +974,43 @@ public class LibroService {
         List<FormatoLibro> formatos =
                 formatoLibroRepository.findByLibroId(libroId);
 
+        // Recuperar el inventario de todas las presentaciones de una vez.
+        List<Long> formatoIds = formatos.stream()
+                .map(FormatoLibro::getId)
+                .toList();
+
+        Map<Long, Integer> existenciasPorFormato = formatoIds.isEmpty()
+                ? Map.of()
+                : mapearExistencias(
+                itemStockRepository.listarPorFormatos(formatoIds)
+        );
+
         // Transformar cada presentación en información pública.
         return formatos.stream()
                 .map(formato -> {
 
-                    boolean disponible;
+                    Integer existencias;
 
                     if (formato.getFormato() == Formato.DIGITAL) {
 
                         // Los libros digitales no manejan inventario físico.
-                        disponible = true;
+                        existencias = null;
 
                     } else {
 
-                        // Los formatos físicos necesitan existencias positivas.
-                        disponible = itemStockRepository
-                                .findByFormatoLibroId(formato.getId())
-                                .map(stock -> stock.getCantidad() > 0)
-                                .orElse(false);
+                        // Los formatos físicos informan sus existencias.
+                        existencias = existenciasPorFormato.getOrDefault(
+                                formato.getId(),
+                                0
+                        );
                     }
 
                     return new FormatoPublicoDTO(
                             formato.getId(),
                             formato.getFormato(),
                             formato.getPrecio(),
-                            disponible
+                            existencias == null || existencias > 0,
+                            existencias
                     );
                 })
                 .toList();
