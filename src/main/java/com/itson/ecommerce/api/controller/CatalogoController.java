@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+
 /**
  * API REST del catálogo público con filtros completos.
  *
@@ -25,10 +27,13 @@ public class CatalogoController {
     }
 
     /**
-     * GET /api/catalogo?q=&categoria=&autor=&orden=
+     * GET /api/catalogo?q=&categoria=&autor=&orden=&precioMin=&precioMax=
      *
      * El parámetro {@code busqueda} se acepta también por
      * compatibilidad con el controlador MVC existente.
+     *
+     * Los precios son opcionales y se comparan contra el precio
+     * mínimo disponible de cada libro.
      */
     @GetMapping
     public CatalogoPublicoDTO consultar(
@@ -40,7 +45,11 @@ public class CatalogoController {
             @RequestParam(name = "autor", required = false)
             String autor,
             @RequestParam(name = "orden", defaultValue = "relevancia")
-            String orden) {
+            String orden,
+            @RequestParam(name = "precioMin", required = false)
+            BigDecimal precioMin,
+            @RequestParam(name = "precioMax", required = false)
+            BigDecimal precioMax) {
 
         String termino = (q != null && !q.isBlank()) ? q : busqueda;
 
@@ -48,7 +57,9 @@ public class CatalogoController {
                 termino,
                 categoria,
                 autor,
-                orden
+                orden,
+                precioMin,
+                precioMax
         );
     }
 }

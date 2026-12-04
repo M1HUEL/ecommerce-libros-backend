@@ -690,6 +690,42 @@ public class LibroService {
             String autor,
             String orden) {
 
+        return consultarCatalogoPublico(
+                termino,
+                categoria,
+                autor,
+                orden,
+                null,
+                null
+        );
+    }
+
+    /**
+     * Consulta el catálogo público aplicando un rango de precios
+     * opcional sobre el precio mínimo disponible de cada libro.
+     *
+     * Los límites son inclusivos. Un libro sin presentaciones
+     * disponibles queda fuera cuando se solicita algún límite.
+     *
+     * @param termino término de búsqueda por título o autor.
+     * @param categoria nombre de la categoría seleccionada.
+     * @param autor nombre completo del autor seleccionado.
+     * @param orden criterio de ordenamiento seleccionado.
+     * @param precioMin precio mínimo aceptado, o null sin límite.
+     * @param precioMax precio máximo aceptado, o null sin límite.
+     * @return resultados y opciones dinámicas del catálogo.
+     */
+    @Transactional(readOnly = true)
+    public CatalogoPublicoDTO consultarCatalogoPublico(
+            String termino,
+            String categoria,
+            String autor,
+            String orden,
+            BigDecimal precioMin,
+            BigDecimal precioMax) {
+
+        validarRangoPrecios(precioMin, precioMax);
+
         // Recuperar el catálogo público completo una sola vez.
         List<LibroCatalogoDTO> catalogo =
                 listarCatalogoPublico();
@@ -742,12 +778,80 @@ public class LibroService {
                         orden
                 );
 
+        // Restringir por el rango de precios solicitado.
+        resultados = filtrarPorPrecio(resultados, precioMin, precioMax);
+
         // Agrupar los resultados y las opciones de filtrado.
         return new CatalogoPublicoDTO(
                 resultados,
                 categorias,
                 autores
         );
+    }
+
+    /**
+     * Valida que el rango de precios sea coherente.
+     *
+     * @param precioMin precio mínimo solicitado, o null sin límite.
+     * @param precioMax precio máximo solicitado, o null sin límite.
+     */
+    private void validarRangoPrecios(
+            BigDecimal precioMin,
+            BigDecimal precioMax) {
+
+        if (precioMin != null && precioMin.signum() < 0) {
+            throw new IllegalArgumentException(
+                    "El precio mínimo no puede ser negativo."
+            );
+        }
+
+        if (precioMax != null && precioMax.signum() < 0) {
+            throw new IllegalArgumentException(
+                    "El precio máximo no puede ser negativo."
+            );
+        }
+
+        if (precioMin != null
+                && precioMax != null
+                && precioMin.compareTo(precioMax) > 0) {
+
+            throw new IllegalArgumentException(
+                    "El precio mínimo no puede ser mayor que el precio máximo."
+            );
+        }
+    }
+
+    /**
+     * Conserva los libros cuyo precio mínimo disponible cae dentro
+     * del rango solicitado. Los límites son inclusivos.
+     *
+     * @param libros resultados del filtrado bibliográfico.
+     * @param precioMin precio mínimo aceptado, o null sin límite.
+     * @param precioMax precio máximo aceptado, o null sin límite.
+     * @return libros dentro del rango de precios.
+     */
+    private List<LibroCatalogoDTO> filtrarPorPrecio(
+            List<LibroCatalogoDTO> libros,
+            BigDecimal precioMin,
+            BigDecimal precioMax) {
+
+        if (precioMin == null && precioMax == null) {
+            return libros;
+        }
+
+        return libros.stream()
+                .filter(tarjeta -> tarjeta.precioDesde() != null)
+                .filter(tarjeta ->
+                        precioMin == null
+                                || tarjeta.precioDesde()
+                                .compareTo(precioMin) >= 0
+                )
+                .filter(tarjeta ->
+                        precioMax == null
+                                || tarjeta.precioDesde()
+                                .compareTo(precioMax) <= 0
+                )
+                .toList();
     }
 
     /**
