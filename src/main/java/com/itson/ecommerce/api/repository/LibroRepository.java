@@ -42,13 +42,18 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
      * cuando se proporcionan, la búsqueda por título o autor
      * y el filtro por categoría.
      *
+     * Únicamente incluye libros vendibles: con al menos una
+     * presentación digital o una presentación física con
+     * existencias. Los libros agotados quedan fuera de la
+     * vitrina y de los totales de la paginación.
+     *
      * El filtrado y la paginación se resuelven en la base de
      * datos para no cargar el catálogo completo en memoria.
      *
      * @param termino texto a buscar en título o autores.
      * @param categoria nombre de la categoría seleccionada.
      * @param pageable página y orden solicitados.
-     * @return página de libros activos que coinciden.
+     * @return página de libros activos y vendibles que coinciden.
      */
     @Query(value = """
             SELECT DISTINCT l
@@ -60,6 +65,18 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
                    OR LOWER(a.nombre) LIKE LOWER(CONCAT('%', :termino, '%')))
               AND (:categoria IS NULL
                    OR LOWER(l.categoria.nombre) = LOWER(:categoria))
+              AND EXISTS (
+                  SELECT 1
+                  FROM FormatoLibro f
+                  WHERE f.libro = l
+                    AND (f.formato = com.itson.ecommerce.api.model.Formato.DIGITAL
+                         OR EXISTS (
+                             SELECT 1
+                             FROM ItemStock s
+                             WHERE s.formatoLibro = f
+                               AND s.cantidad > 0
+                         ))
+              )
             """, countQuery = """
             SELECT COUNT(DISTINCT l)
             FROM Libro l
@@ -70,6 +87,18 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
                    OR LOWER(a.nombre) LIKE LOWER(CONCAT('%', :termino, '%')))
               AND (:categoria IS NULL
                    OR LOWER(l.categoria.nombre) = LOWER(:categoria))
+              AND EXISTS (
+                  SELECT 1
+                  FROM FormatoLibro f
+                  WHERE f.libro = l
+                    AND (f.formato = com.itson.ecommerce.api.model.Formato.DIGITAL
+                         OR EXISTS (
+                             SELECT 1
+                             FROM ItemStock s
+                             WHERE s.formatoLibro = f
+                               AND s.cantidad > 0
+                         ))
+              )
             """)
     Page<Libro> buscarCatalogoPublico(
             @Param("termino") String termino,

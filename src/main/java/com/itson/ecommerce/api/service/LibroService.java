@@ -142,13 +142,14 @@ public class LibroService {
      * Los formatos digitales no requieren inventario físico.
      * Los formatos físicos necesitan existencias mayores que cero.
      *
-     * Si un libro no tiene presentaciones disponibles,
-     * su precio inicial será null y disponible será false.
+     * Los libros sin ninguna presentación disponible no forman
+     * parte del catálogo público: no pueden comprarse y solo
+     * ensuciarían la vitrina con tarjetas sin precio.
      *
      * Utiliza consultas agrupadas para evitar consultar
      * los formatos y el inventario individualmente por libro.
      *
-     * @return libros públicos con su resumen comercial.
+     * @return libros públicos vendibles con su resumen comercial.
      */
     @Transactional(readOnly = true)
     public List<LibroCatalogoDTO> listarCatalogoPublico() {
@@ -178,6 +179,9 @@ public class LibroService {
                         formatosPorLibro,
                         existenciasPorFormato
                 ))
+
+                // Ocultar de la vitrina los libros sin presentaciones.
+                .filter(LibroCatalogoDTO::disponible)
                 .toList();
     }
 
@@ -252,6 +256,9 @@ public class LibroService {
      *
      * Solo se consultan los formatos y existencias de los libros
      * incluidos en la página solicitada.
+     *
+     * La consulta excluye los libros agotados, de modo que la
+     * paginación y sus totales reflejan solo libros vendibles.
      *
      * @param termino texto buscado en título o autores.
      * @param categoria nombre de la categoría seleccionada.
